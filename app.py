@@ -31,8 +31,78 @@ SAMPLES = {
     ),
 }
 
-STOP_WORDS = set(stopwords.words("english"))
-STEMMER = PorterStemmer()
+# --------------------------------------------------
+# NLTK RESOURCE INITIALIZATION
+# --------------------------------------------------
+
+NLTK_DATA_DIR = Path.home() / "nltk_data"
+
+NLTK_DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+if str(NLTK_DATA_DIR) not in nltk.data.path:
+    nltk.data.path.insert(0, str(NLTK_DATA_DIR))
+
+@st.cache_resource(show_spinner=False)
+def load_nlp_resources():
+
+    required_resources = [
+        "stopwords",
+        "punkt",
+        "punkt_tab",
+    ]
+
+    resource_paths = {
+        "stopwords": "corpora/stopwords",
+        "punkt": "tokenizers/punkt",
+        "punkt_tab": "tokenizers/punkt_tab",
+    }
+
+    for resource in required_resources:
+
+        try:
+            nltk.data.find(resource_paths[resource])
+
+        except LookupError:
+
+            downloaded = nltk.download(
+                resource,
+                download_dir=str(NLTK_DATA_DIR),
+                quiet=True,
+            )
+
+            if not downloaded:
+                raise RuntimeError(
+                    f"Unable to download NLTK resource: {resource}"
+                )
+
+            # Verify that the resource is available
+            try:
+                nltk.data.find(resource_paths[resource])
+
+            except LookupError:
+                raise RuntimeError(
+                    f"NLTK resource verification failed: {resource}"
+                )
+
+    stop_words = set(stopwords.words("english"))
+    stemmer = PorterStemmer()
+
+    return stop_words, stemmer
+
+try:
+
+    with st.spinner("Initializing NLP resources..."):
+        STOP_WORDS, STEMMER = load_nlp_resources()
+
+except Exception as error:
+
+    st.error(
+        "Unable to initialize NLP resources. "
+        "Please check your internet connection and deployment logs."
+    )
+
+    st.exception(error)
+    st.stop()
 
 # --------------------------------------------------
 # MODEL
@@ -40,6 +110,7 @@ STEMMER = PorterStemmer()
 
 @st.cache_resource(show_spinner=False)
 def load_artifacts():
+
     with (APP_DIR / "vectorizer.pkl").open("rb") as file:
         vectorizer = pickle.load(file)
 
@@ -48,7 +119,12 @@ def load_artifacts():
 
     return vectorizer, model
 
+# --------------------------------------------------
+# TEXT PREPROCESSING
+# --------------------------------------------------
+
 def transform_text(text: str) -> str:
+
     tokens = nltk.word_tokenize(text.lower())
 
     filtered_tokens = (
@@ -389,6 +465,7 @@ st.markdown(
     /* RESPONSIVE */
 
     @media (max-width: 640px) {
+
         .block-container {
             padding: 2rem 1rem 1rem;
         }
@@ -418,6 +495,7 @@ brand_col, note_col = st.columns(
 )
 
 with brand_col:
+
     st.markdown(
         """
         <div class="brand">
@@ -429,6 +507,7 @@ with brand_col:
     )
 
 with note_col:
+
     st.markdown(
         """
         <div style="text-align:right;">
@@ -498,6 +577,7 @@ with st.container(border=True):
         analyze_col, clear_col = st.columns([3, 1])
 
         with analyze_col:
+
             analyze = st.button(
                 "⚡  Analyze Email",
                 type="primary",
@@ -505,6 +585,7 @@ with st.container(border=True):
             )
 
         with clear_col:
+
             st.button(
                 "↻  Clear",
                 use_container_width=True,
@@ -542,12 +623,18 @@ with st.container(border=True):
                 margin-bottom:8px;">
                 CLASSIFICATION TYPES
             </div>
-            <div style="font-size:0.82rem;color:#a1a9bd;
-                        line-height:2;">
+
+            <div style="
+                font-size:0.82rem;
+                color:#a1a9bd;
+                line-height:2;">
+
                 <span style="color:#34d399;">●</span>
                 HAM — Legitimate Email<br>
+
                 <span style="color:#f87171;">●</span>
                 SPAM — Unwanted Email
+
             </div>
             """,
             unsafe_allow_html=True,
@@ -568,12 +655,15 @@ if analyze:
     else:
 
         try:
+
             with st.spinner("Analyzing email with AI..."):
 
                 vectorizer, model = load_artifacts()
 
+                processed_text = transform_text(email_text)
+
                 features = vectorizer.transform(
-                    [transform_text(email_text)]
+                    [processed_text]
                 )
 
                 prediction = model.predict(features)[0]
@@ -584,6 +674,7 @@ if analyze:
                     hasattr(model, "predict_proba")
                     and hasattr(model, "classes_")
                 ):
+
                     probabilities = model.predict_proba(features)[0]
 
                     class_index = list(model.classes_).index(
@@ -611,14 +702,17 @@ if analyze:
                         st.markdown(
                             """
                             <div class="result-spam">
+
                                 <div class="result-title">
                                     ● Spam Detected
                                 </div>
+
                                 <div class="result-description">
                                     This message appears suspicious.
                                     Avoid clicking unknown links or
                                     sharing personal information.
                                 </div>
+
                             </div>
                             """,
                             unsafe_allow_html=True,
@@ -629,14 +723,17 @@ if analyze:
                         st.markdown(
                             """
                             <div class="result-ham">
+
                                 <div class="result-title">
                                     ● Legitimate Email
                                 </div>
+
                                 <div class="result-description">
                                     This message appears legitimate
                                     based on the trained model's
                                     analysis.
                                 </div>
+
                             </div>
                             """,
                             unsafe_allow_html=True,
@@ -726,11 +823,17 @@ st.divider()
 st.markdown(
     """
     <div class="footer">
+
         <span>⬡ SpamShield AI</span>
+
         <br>
+
         Machine Learning • NLP • Email Security
+
         <br>
+
         Built with Python and Streamlit
+
     </div>
     """,
     unsafe_allow_html=True,
