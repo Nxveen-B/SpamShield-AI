@@ -1,6 +1,6 @@
-
 import pickle
 import string
+import tempfile
 from pathlib import Path
 
 import nltk
@@ -31,58 +31,50 @@ SAMPLES = {
     ),
 }
 
+
 # --------------------------------------------------
-# NLTK RESOURCE INITIALIZATION
+# NLTK RESOURCE INITIALIZATION - STREAMLIT CLOUD
 # --------------------------------------------------
 
-NLTK_DATA_DIR = Path.home() / "nltk_data"
+# Use the operating system's temporary directory for NLTK resources.
+NLTK_DATA_DIR = Path(tempfile.gettempdir()) / "spamshield_nltk_data"
 
-NLTK_DATA_DIR.mkdir(parents=True, exist_ok=True)
+NLTK_DATA_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
 
+# Prioritize this app's temporary resource directory.
 if str(NLTK_DATA_DIR) not in nltk.data.path:
     nltk.data.path.insert(0, str(NLTK_DATA_DIR))
 
 @st.cache_resource(show_spinner=False)
 def load_nlp_resources():
 
-    required_resources = [
-        "stopwords",
-        "punkt",
-        "punkt_tab",
-    ]
-
-    resource_paths = {
+    resources = {
         "stopwords": "corpora/stopwords",
         "punkt": "tokenizers/punkt",
         "punkt_tab": "tokenizers/punkt_tab",
     }
 
-    for resource in required_resources:
+    for resource, resource_path in resources.items():
 
         try:
-            nltk.data.find(resource_paths[resource])
+            nltk.data.find(resource_path)
 
         except LookupError:
 
-            downloaded = nltk.download(
+            success = nltk.download(
                 resource,
                 download_dir=str(NLTK_DATA_DIR),
                 quiet=True,
+                raise_on_error=True,
             )
 
-            if not downloaded:
+            if not success:
                 raise RuntimeError(
-                    f"Unable to download NLTK resource: {resource}"
+                    f"Failed to download NLTK resource: {resource}"
                 )
 
-            # Verify that the resource is available
-            try:
-                nltk.data.find(resource_paths[resource])
-
-            except LookupError:
-                raise RuntimeError(
-                    f"NLTK resource verification failed: {resource}"
-                )
+            # Verify downloaded resource
+            nltk.data.find(resource_path)
 
     stop_words = set(stopwords.words("english"))
     stemmer = PorterStemmer()
@@ -96,12 +88,10 @@ try:
 
 except Exception as error:
 
-    st.error(
-        "Unable to initialize NLP resources. "
-        "Please check your internet connection and deployment logs."
-    )
+    st.error("NLTK initialization failed.")
 
     st.exception(error)
+
     st.stop()
 
 # --------------------------------------------------
@@ -448,20 +438,6 @@ st.markdown(
         border-radius: 12px;
     }
 
-    /* FOOTER */
-
-    .footer {
-        text-align: center;
-        color: #64718a;
-        font-size: 0.78rem;
-        padding-top: 15px;
-        line-height: 2;
-    }
-
-    .footer span {
-        color: #818cf8;
-    }
-
     /* RESPONSIVE */
 
     @media (max-width: 640px) {
@@ -614,31 +590,9 @@ with st.container(border=True):
 
         st.divider()
 
-        st.markdown(
-            """
-            <div style="
-                font-size:0.78rem;
-                color:#818cf8;
-                font-weight:600;
-                margin-bottom:8px;">
-                CLASSIFICATION TYPES
-            </div>
-
-            <div style="
-                font-size:0.82rem;
-                color:#a1a9bd;
-                line-height:2;">
-
-                <span style="color:#34d399;">●</span>
-                HAM — Legitimate Email<br>
-
-                <span style="color:#f87171;">●</span>
-                SPAM — Unwanted Email
-
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        st.markdown("**CLASSIFICATION TYPES**")
+        st.markdown(":green[●] HAM — Legitimate Email")
+        st.markdown(":red[●] SPAM — Unwanted Email")
 
 # --------------------------------------------------
 # PREDICTION
@@ -822,19 +776,11 @@ st.divider()
 
 st.markdown(
     """
-    <div class="footer">
+    :violet[⬡ SpamShield AI]
 
-        <span>⬡ SpamShield AI</span>
+    Machine Learning · NLP · Email Security
 
-        <br>
-
-        Machine Learning • NLP • Email Security
-
-        <br>
-
-        Built with Python and Streamlit
-
-    </div>
+    Built with Python and Streamlit
     """,
-    unsafe_allow_html=True,
+    text_alignment="center",
 )
