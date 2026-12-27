@@ -363,42 +363,6 @@ st.markdown(
         border-color: #222b3d !important;
     }
 
-    /* RESULT PANELS */
-
-    .result-spam {
-        padding: 18px;
-        border-radius: 12px;
-        background: rgba(239, 68, 68, 0.08);
-        border: 1px solid rgba(248, 113, 113, 0.25);
-    }
-
-    .result-ham {
-        padding: 18px;
-        border-radius: 12px;
-        background: rgba(16, 185, 129, 0.08);
-        border: 1px solid rgba(52, 211, 153, 0.25);
-    }
-
-    .result-title {
-        font-size: 1.25rem;
-        font-weight: 750;
-        margin-bottom: 8px;
-    }
-
-    .result-spam .result-title {
-        color: #f87171;
-    }
-
-    .result-ham .result-title {
-        color: #34d399;
-    }
-
-    .result-description {
-        font-size: 0.88rem;
-        color: #a1a9bd;
-        line-height: 1.6;
-    }
-
     .confidence-label {
         font-size: 0.78rem;
         color: #8994aa;
@@ -653,44 +617,19 @@ if analyze:
 
                     if prediction == 1:
 
-                        st.markdown(
-                            """
-                            <div class="result-spam">
-
-                                <div class="result-title">
-                                    ● Spam Detected
-                                </div>
-
-                                <div class="result-description">
-                                    This message appears suspicious.
-                                    Avoid clicking unknown links or
-                                    sharing personal information.
-                                </div>
-
-                            </div>
-                            """,
-                            unsafe_allow_html=True,
+                        st.error(
+                            "**Spam Detected**\n\n"
+                            "This message appears suspicious. "
+                            "Avoid clicking unknown links or sharing "
+                            "personal information."
                         )
 
                     else:
 
-                        st.markdown(
-                            """
-                            <div class="result-ham">
-
-                                <div class="result-title">
-                                    ● Legitimate Email
-                                </div>
-
-                                <div class="result-description">
-                                    This message appears legitimate
-                                    based on the trained model's
-                                    analysis.
-                                </div>
-
-                            </div>
-                            """,
-                            unsafe_allow_html=True,
+                        st.success(
+                            "**Legitimate Email**\n\n"
+                            "This message appears legitimate based on "
+                            "the trained model's analysis."
                         )
 
                 with confidence_col:
