@@ -1,9 +1,4 @@
-lntk
+nltk
 streamlit
-sklearn
-numpy
-pandas
-matplotlib
-seaborn
-xgboost
-pickle
+scikit-learn==1.3.2
+numpy==1.26.4
